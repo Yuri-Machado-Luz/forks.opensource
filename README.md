@@ -13,12 +13,13 @@ A powerful VS Code extension that allows you to sort files and folders with cust
 ### 🎯 Core Capabilities
 
 - **Condition-Based Sorting**: Sort files/folders based on path patterns and custom conditions
-- **Drag & Drop Reordering**: Intuitively reorder items by dragging and dropping
+- **Drag & Drop Reordering**: Intuitively reorder items by dragging and dropping (including workspace root)
+- **File Nesting**: Group related files using custom glob patterns with `${capture}` support
 - **Automatic Configuration**: Priority settings are automatically saved on drop
 - **Real-Time Sync**: Automatically detects and reflects file system changes
 - **Advanced File Filtering**: Hide unwanted files with glob patterns, gitignore rules, or VS Code settings
 - **Quick Navigation**: Find in folder and reveal active file commands for efficient browsing
-- **Internationalization**: Full support for Korean and English
+- **Internationalization**: Full support for Korean, English, and Portuguese (Brazil)
 - **Visual Feedback**: Cut files are displayed in gray for better visibility
 - **Full File Operations**: Copy, cut, paste, rename, delete, duplicate, and more
 
@@ -63,19 +64,19 @@ git clone https://github.com/Jinchanghyeok/explorer-sort.git
 cd explorer-sort
 ```
 
-2. Install dependencies:
+1. Install dependencies:
 
 ```bash
 npm install
 ```
 
-3. Compile the extension:
+1. Compile the extension:
 
 ```bash
 npm run compile
 ```
 
-4. Run in debug mode:
+1. Run in debug mode:
 
 - Press `F5` (or go to `Run > Start Debugging`)
 - A new VS Code window will open with the extension loaded
@@ -441,6 +442,7 @@ SOFTWARE.
 ## 👥 Authors
 
 - Jin Chang - *Initial work* - [Jinchanghyeok](https://github.com/Jinchanghyeok)
+- Yuri Machado - File Nesting, Drag & Drop Features & pt-BR Language Support
 
 ## 🙏 Acknowledgments
 
@@ -451,7 +453,7 @@ SOFTWARE.
 
 ## 📞 Support
 
-- 📧 Email: jinchang9807@gmail.com
+- 📧 Email: <jinchang9807@gmail.com>
 - 🐛 Issues: [GitHub Issues](https://github.com/Jinchanghyeok/explorer-sort/issues)
 - 💬 Discussions: [GitHub Discussions](https://github.com/Jinchanghyeok/explorer-sort/discussions)
 - 💖 Sponsor: [GitHub Sponsors](https://github.com/sponsors/Jinchanghyeok)

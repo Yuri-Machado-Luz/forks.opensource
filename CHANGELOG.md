@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-06-08
+
+### Added
+
+- **File Nesting Engine**: Group related files using custom glob patterns
+  - Create parent-child relationships between files (e.g., group `.test.ts` files under their source files)
+  - Support `${capture}` placeholders for dynamic pattern matching
+  - Configurable via `explorerSort.fileNesting` settings
+  - Enable/disable nesting and optionally use VS Code's native file nesting patterns
+
+- **Drag & Drop to Workspace Root**: Move files/folders directly to the workspace root
+  - Drag and drop items to the tree root to trigger move action
+  - QuickPick menu for action confirmation
+  - Proper error handling and user feedback
+
+### Changed
+
+- **Internationalization System**: Refactored i18n architecture
+  - Migrated from `package.nls.json` to modular `src/locales/` TypeScript structure
+  - All UI strings centralized in locale files with type-safe keys
+  - Improved locale fallback mechanism (exact match → language prefix → English)
+
+### Technical
+
+- Added `NestingEngine` class for file relationship management
+- New configuration section: `explorerSort.fileNesting` with options for patterns and native pattern support
+- Enhanced `FileTreeProvider` with nesting integration
+- Created modular i18n system with `src/locales/` directory structure
+
+### Localization
+
+- Added Portuguese (Brazil) support for all UI strings and configuration descriptions
+- Maintained full translation coverage for Korean and English
+
 ## [0.1.5] - 2026-01-30
 
 ### Added
