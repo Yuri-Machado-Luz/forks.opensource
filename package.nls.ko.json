@@ -99,5 +99,7 @@
   "config.showHiddenFiles": "숨김 파일 표시",
   "config.excludePatterns": "트리 뷰에서 제외할 파일/폴더의 glob 패턴 배열",
   "config.respectGitignore": ".gitignore 규칙을 자동으로 적용",
-  "config.respectVsCodeExclude": "VS Code의 files.exclude 설정 적용"
+  "config.respectVsCodeExclude": "VS Code의 files.exclude 설정 적용",
+  "config.fileNesting.enabled": "파일 네스팅 활성화 — 관련 파일을 부모 파일 아래에 그룹화",
+  "config.fileNesting.patterns": "파일 네스팅 패턴. 각 항목은 부모 glob과 자식 glob 목록을 가집니다. 자식 패턴에서 ${capture}를 사용하면 부모의 * 와일드카드 값을 참조합니다."
 }

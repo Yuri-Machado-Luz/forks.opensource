@@ -1,13 +1,12 @@
-import * as vscode from 'vscode';
-import * as path from 'path';
-import { FileTreeItem } from './types';
-import { ConfigManager } from './configManager';
-import { I18n } from './i18n';
-import * as micromatch from 'micromatch';
+import * as path from "path";
+import * as vscode from "vscode";
+import { ConfigManager } from "./configManager";
+import { I18n } from "./i18n";
+import { FileTreeItem } from "./types";
 
 export class DragDropController implements vscode.TreeDragAndDropController<FileTreeItem> {
-  dropMimeTypes = ['application/vnd.code.tree.customFileSort'];
-  dragMimeTypes = ['application/vnd.code.tree.customFileSort'];
+  dropMimeTypes = ["application/vnd.code.tree.customFileSort"];
+  dragMimeTypes = ["application/vnd.code.tree.customFileSort"];
 
   private treeProvider: any;
 
@@ -18,9 +17,9 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
   async handleDrag(
     source: readonly FileTreeItem[],
     dataTransfer: vscode.DataTransfer,
-    token: vscode.CancellationToken
+    token: vscode.CancellationToken,
   ): Promise<void> {
-    const dragData = source.map(item => ({
+    const dragData = source.map((item) => ({
       uri: item.resourceUri.toString(),
       type: item.type,
       originalName: item.originalName,
@@ -28,39 +27,52 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
     }));
 
     dataTransfer.set(
-      'application/vnd.code.tree.customFileSort',
-      new vscode.DataTransferItem(dragData)
+      "application/vnd.code.tree.customFileSort",
+      new vscode.DataTransferItem(dragData),
     );
   }
 
   async handleDrop(
     target: FileTreeItem | undefined,
     dataTransfer: vscode.DataTransfer,
-    token: vscode.CancellationToken
+    token: vscode.CancellationToken,
   ): Promise<void> {
-    const transferItem = dataTransfer.get('application/vnd.code.tree.customFileSort');
+    const transferItem = dataTransfer.get(
+      "application/vnd.code.tree.customFileSort",
+    );
     if (!transferItem) return;
 
-    const dragData: Array<{ uri: string; type?: string; originalName?: string }> = transferItem.value;
+    const dragData: Array<{
+      uri: string;
+      type?: string;
+      originalName?: string;
+    }> = transferItem.value;
     if (!Array.isArray(dragData) || dragData.length === 0) return;
 
     if (!target) {
-      await this.handleDropToRoot();
+      const sourceUris = dragData.map((d) => vscode.Uri.parse(d.uri));
+      await this.handleDropToRoot(sourceUris);
       return;
     }
 
-    const isFolderTarget = target.collapsibleState !== vscode.TreeItemCollapsibleState.None;
+    const isFolderTarget =
+      target.collapsibleState !== vscode.TreeItemCollapsibleState.None;
 
     // 공통: 소스/부모 경로 수집
-    const sourceUris = dragData.map(d => vscode.Uri.parse(d.uri));
-    const sourceParents = new Set(sourceUris.map(u => path.dirname(u.fsPath)));
+    const sourceUris = dragData.map((d) => vscode.Uri.parse(d.uri));
+    const sourceParents = new Set(
+      sourceUris.map((u) => path.dirname(u.fsPath)),
+    );
     const allSourcesShareSameParent = sourceParents.size === 1;
-    const singleSourceParent = allSourcesShareSameParent ? [...sourceParents][0] : undefined;
+    const singleSourceParent = allSourcesShareSameParent
+      ? [...sourceParents][0]
+      : undefined;
 
     if (isFolderTarget) {
       const targetFolderPath = target.resourceUri.fsPath;
       const targetParent = path.dirname(targetFolderPath);
-      const isSiblingFolderDrop = !!singleSourceParent && singleSourceParent === targetParent;
+      const isSiblingFolderDrop =
+        !!singleSourceParent && singleSourceParent === targetParent;
 
       // 다른 경로 폴더 → 묻지 말고 즉시 이동
       if (!isSiblingFolderDrop) {
@@ -70,29 +82,32 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
 
       // 같은 경로(형제 폴더) → 이동을 첫 번째로 둔 QuickPick
       const picks = [
-        I18n.t('dragDrop.moveToFolder'),
-        I18n.t('dragDrop.positionAboveFolder'),
-        I18n.t('dragDrop.positionBelowFolder'),
-        I18n.t('dragDrop.cancel'),
+        I18n.t("dragDrop.moveToFolder"),
+        I18n.t("dragDrop.positionAboveFolder"),
+        I18n.t("dragDrop.positionBelowFolder"),
+        I18n.t("dragDrop.cancel"),
       ] as const;
 
-      const picked = await vscode.window.showQuickPick(picks as unknown as string[], {
-        title: I18n.t('dragDrop.folderDrop'),
-        placeHolder: I18n.t('dragDrop.selectAction'),
-      });
-      if (!picked || picked === I18n.t('dragDrop.cancel')) return;
+      const picked = await vscode.window.showQuickPick(
+        picks as unknown as string[],
+        {
+          title: I18n.t("dragDrop.folderDrop"),
+          placeHolder: I18n.t("dragDrop.selectAction"),
+        },
+      );
+      if (!picked || picked === I18n.t("dragDrop.cancel")) return;
 
-      if (picked === I18n.t('dragDrop.moveToFolder')) {
+      if (picked === I18n.t("dragDrop.moveToFolder")) {
         await this.moveUrisIntoFolder(sourceUris, target.resourceUri);
         return;
       }
 
       // 폴더 위치 조정 처리
       if (sourceUris.length === 1) {
-        const isAbove = picked === I18n.t('dragDrop.positionAboveFolder');
+        const isAbove = picked === I18n.t("dragDrop.positionAboveFolder");
         await this.handlePositionAdjustment(sourceUris[0], target, isAbove);
       } else {
-        vscode.window.showWarningMessage(I18n.t('dragDrop.singleFolderOnly'));
+        vscode.window.showWarningMessage(I18n.t("dragDrop.singleFolderOnly"));
       }
       return;
     }
@@ -101,11 +116,81 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
     await this.handleFileTargetDrop(sourceUris, target, singleSourceParent);
   }
 
-  private async handleDropToRoot(): Promise<void> {
-    vscode.window.showInformationMessage(I18n.t('dragDrop.rootDrop'));
+  private async handleDropToRoot(sourceUris: vscode.Uri[]): Promise<void> {
+    const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    if (!workspaceRoot) {
+      vscode.window.showWarningMessage(I18n.t("dragDrop.noWorkspace"));
+      return;
+    }
+
+    const picks = [
+      I18n.t("dragDrop.moveToRoot"),
+      I18n.t("dragDrop.cancel"),
+    ] as const;
+
+    const picked = await vscode.window.showQuickPick(
+      picks as unknown as string[],
+      {
+        title: I18n.t("dragDrop.rootDrop"),
+        placeHolder: I18n.t("dragDrop.selectAction"),
+      },
+    );
+
+    if (!picked || picked === I18n.t("dragDrop.cancel")) return;
+
+    if (picked === I18n.t("dragDrop.moveToRoot")) {
+      await this.moveUrisToWorkspaceRoot(sourceUris, workspaceRoot);
+    }
   }
 
-  private async moveUrisIntoFolder(sources: vscode.Uri[], targetFolder: vscode.Uri) {
+  /**
+   * Move files/folders to the workspace root
+   */
+  private async moveUrisToWorkspaceRoot(
+    sources: vscode.Uri[],
+    workspaceRoot: string,
+  ): Promise<void> {
+    try {
+      const movedItems: string[] = [];
+      const failedItems: string[] = [];
+
+      for (const src of sources) {
+        const baseName = path.basename(src.fsPath);
+        const dest = vscode.Uri.file(path.join(workspaceRoot, baseName));
+
+        try {
+          await vscode.workspace.fs.rename(src, dest, { overwrite: false });
+          movedItems.push(baseName);
+        } catch (err: any) {
+          failedItems.push(baseName);
+          vscode.window.showWarningMessage(
+            I18n.t(
+              "dragDrop.moveFailed",
+              baseName,
+              workspaceRoot,
+              err?.message ?? "Unknown error",
+            ),
+          );
+        }
+      }
+
+      if (movedItems.length > 0) {
+        vscode.window.showInformationMessage(
+          I18n.t("dragDrop.moveCompleted", `${movedItems.length} item(s)`),
+        );
+        this.treeProvider?.refresh?.();
+      }
+    } catch (e: any) {
+      vscode.window.showErrorMessage(
+        I18n.t("dragDrop.moveError", e?.message ?? e),
+      );
+    }
+  }
+
+  private async moveUrisIntoFolder(
+    sources: vscode.Uri[],
+    targetFolder: vscode.Uri,
+  ) {
     try {
       let stat;
       try {
@@ -114,27 +199,36 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
         stat = undefined;
       }
       if (!stat) {
-        vscode.window.showErrorMessage(I18n.t('dragDrop.cannotVerifyTarget'));
+        vscode.window.showErrorMessage(I18n.t("dragDrop.cannotVerifyTarget"));
         return;
       }
 
       for (const src of sources) {
-        const dest = vscode.Uri.file(path.join(targetFolder.fsPath, path.basename(src.fsPath)));
+        const dest = vscode.Uri.file(
+          path.join(targetFolder.fsPath, path.basename(src.fsPath)),
+        );
         try {
           await vscode.workspace.fs.rename(src, dest, { overwrite: false });
         } catch (err: any) {
           vscode.window.showWarningMessage(
-            I18n.t('dragDrop.moveFailed', path.basename(src.fsPath), targetFolder.fsPath, err?.message ?? 'Unknown error')
+            I18n.t(
+              "dragDrop.moveFailed",
+              path.basename(src.fsPath),
+              targetFolder.fsPath,
+              err?.message ?? "Unknown error",
+            ),
           );
         }
       }
 
       vscode.window.showInformationMessage(
-        I18n.t('dragDrop.moveCompleted', path.basename(targetFolder.fsPath))
+        I18n.t("dragDrop.moveCompleted", path.basename(targetFolder.fsPath)),
       );
       this.treeProvider?.refresh?.();
     } catch (e: any) {
-      vscode.window.showErrorMessage(I18n.t('dragDrop.moveError', e?.message ?? e));
+      vscode.window.showErrorMessage(
+        I18n.t("dragDrop.moveError", e?.message ?? e),
+      );
     }
   }
 
@@ -144,10 +238,10 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
   private async handleFileTargetDrop(
     sourceUris: vscode.Uri[],
     target: FileTreeItem,
-    singleSourceParent: string | undefined
+    singleSourceParent: string | undefined,
   ): Promise<void> {
     if (sourceUris.length !== 1) {
-      vscode.window.showWarningMessage(I18n.t('dragDrop.singleFileOnly'));
+      vscode.window.showWarningMessage(I18n.t("dragDrop.singleFileOnly"));
       return;
     }
 
@@ -161,34 +255,37 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
     if (isSameDirectory) {
       // 같은 경로: 위치 조정만
       filePicks = [
-        I18n.t('dragDrop.positionAboveFile'),
-        I18n.t('dragDrop.positionBelowFile'),
-        I18n.t('dragDrop.cancel')
+        I18n.t("dragDrop.positionAboveFile"),
+        I18n.t("dragDrop.positionBelowFile"),
+        I18n.t("dragDrop.cancel"),
       ];
     } else {
       // 다른 경로: 이동 옵션 추가
       filePicks = [
-        I18n.t('dragDrop.moveToPath'),
-        I18n.t('dragDrop.positionAboveFile'),
-        I18n.t('dragDrop.positionBelowFile'),
-        I18n.t('dragDrop.cancel')
+        I18n.t("dragDrop.moveToPath"),
+        I18n.t("dragDrop.positionAboveFile"),
+        I18n.t("dragDrop.positionBelowFile"),
+        I18n.t("dragDrop.cancel"),
       ];
     }
 
     const picked = await vscode.window.showQuickPick(filePicks, {
-      title: I18n.t('dragDrop.fileDrop'),
-      placeHolder: I18n.t('dragDrop.selectAction'),
+      title: I18n.t("dragDrop.fileDrop"),
+      placeHolder: I18n.t("dragDrop.selectAction"),
     });
 
-    if (!picked || picked === I18n.t('dragDrop.cancel')) return;
+    if (!picked || picked === I18n.t("dragDrop.cancel")) return;
 
-    if (picked === I18n.t('dragDrop.moveToPath')) {
-      await this.moveFileToDirectory(sourceUri, vscode.Uri.file(targetParentPath));
+    if (picked === I18n.t("dragDrop.moveToPath")) {
+      await this.moveFileToDirectory(
+        sourceUri,
+        vscode.Uri.file(targetParentPath),
+      );
       return;
     }
 
     // 위치 조정 처리
-    const isAbove = picked === I18n.t('dragDrop.positionAboveFile');
+    const isAbove = picked === I18n.t("dragDrop.positionAboveFile");
 
     if (!isSameDirectory) {
       // 다른 경로에서 위치 조정: 먼저 파일 이동 후 위치 조정
@@ -202,21 +299,26 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
   /**
    * 단일 파일을 다른 디렉토리로 이동
    */
-  private async moveFileToDirectory(sourceUri: vscode.Uri, targetDirUri: vscode.Uri): Promise<void> {
+  private async moveFileToDirectory(
+    sourceUri: vscode.Uri,
+    targetDirUri: vscode.Uri,
+  ): Promise<void> {
     try {
       const destUri = vscode.Uri.file(
-        path.join(targetDirUri.fsPath, path.basename(sourceUri.fsPath))
+        path.join(targetDirUri.fsPath, path.basename(sourceUri.fsPath)),
       );
 
-      await vscode.workspace.fs.rename(sourceUri, destUri, { overwrite: false });
+      await vscode.workspace.fs.rename(sourceUri, destUri, {
+        overwrite: false,
+      });
 
       vscode.window.showInformationMessage(
-        I18n.t('dragDrop.fileMoved', path.basename(sourceUri.fsPath))
+        I18n.t("dragDrop.fileMoved", path.basename(sourceUri.fsPath)),
       );
       this.treeProvider?.refresh?.();
     } catch (error: any) {
       vscode.window.showErrorMessage(
-        I18n.t('dragDrop.fileMoveError', error?.message ?? 'Unknown error')
+        I18n.t("dragDrop.fileMoveError", error?.message ?? "Unknown error"),
       );
     }
   }
@@ -227,7 +329,7 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
   private async moveFileAndAdjustPosition(
     sourceUri: vscode.Uri,
     target: FileTreeItem,
-    isAbove: boolean
+    isAbove: boolean,
   ): Promise<void> {
     const targetParentPath = path.dirname(target.resourceUri.fsPath);
     const sourceFileName = path.basename(sourceUri.fsPath);
@@ -235,22 +337,33 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
     try {
       // 1. 먼저 파일을 타겟 경로로 이동
       const destUri = vscode.Uri.file(
-        path.join(targetParentPath, sourceFileName)
+        path.join(targetParentPath, sourceFileName),
       );
 
-      await vscode.workspace.fs.rename(sourceUri, destUri, { overwrite: false });
+      await vscode.workspace.fs.rename(sourceUri, destUri, {
+        overwrite: false,
+      });
 
       // 2. 이동된 파일에 대해 위치 조정 적용
       await this.handlePositionAdjustment(destUri, target, isAbove);
 
-      const position = isAbove ? I18n.t('dragDrop.positionAbove') : I18n.t('dragDrop.positionBelow');
+      const position = isAbove
+        ? I18n.t("dragDrop.positionAbove")
+        : I18n.t("dragDrop.positionBelow");
       vscode.window.showInformationMessage(
-        I18n.t('dragDrop.fileMovedAndPositioned', sourceFileName, position, path.basename(target.resourceUri.fsPath))
+        I18n.t(
+          "dragDrop.fileMovedAndPositioned",
+          sourceFileName,
+          position,
+          path.basename(target.resourceUri.fsPath),
+        ),
       );
-
     } catch (error: any) {
       vscode.window.showErrorMessage(
-        I18n.t('dragDrop.moveAndAdjustError', error?.message ?? 'Unknown error')
+        I18n.t(
+          "dragDrop.moveAndAdjustError",
+          error?.message ?? "Unknown error",
+        ),
       );
     }
   }
@@ -261,16 +374,19 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
   private async handlePositionAdjustment(
     sourceUri: vscode.Uri,
     target: FileTreeItem,
-    isAbove: boolean
+    isAbove: boolean,
   ): Promise<void> {
     const sourceFileName = path.basename(sourceUri.fsPath);
     const targetFileName = path.basename(target.resourceUri.fsPath);
     const targetParentPath = path.dirname(target.resourceUri.fsPath);
 
     // 워크스페이스 루트 기준 상대 경로 생성
-    const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || '';
+    const workspaceRoot =
+      vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || "";
     const relativeTargetPath = path.relative(workspaceRoot, targetParentPath);
-    const pathPattern = relativeTargetPath ? `**/${relativeTargetPath}/**` : '**/*';
+    const pathPattern = relativeTargetPath
+      ? `**/${relativeTargetPath}/**`
+      : "**/*";
 
     // 오프셋 계산 (위: 0, 아래: -1)
     const offset = isAbove ? 0 : -1;
@@ -284,18 +400,28 @@ export class DragDropController implements vscode.TreeDragAndDropController<File
         sourceFileName,
         targetFileName,
         offset,
-        targetPriority
+        targetPriority,
       );
 
-      const position = isAbove ? I18n.t('dragDrop.positionAbove') : I18n.t('dragDrop.positionBelow');
+      const position = isAbove
+        ? I18n.t("dragDrop.positionAbove")
+        : I18n.t("dragDrop.positionBelow");
       vscode.window.showInformationMessage(
-        I18n.t('dragDrop.filePositioned', sourceFileName, position, targetFileName)
+        I18n.t(
+          "dragDrop.filePositioned",
+          sourceFileName,
+          position,
+          targetFileName,
+        ),
       );
 
       this.treeProvider?.refresh?.();
     } catch (error: any) {
       vscode.window.showErrorMessage(
-        I18n.t('dragDrop.positionUpdateError', error?.message ?? 'Unknown error')
+        I18n.t(
+          "dragDrop.positionUpdateError",
+          error?.message ?? "Unknown error",
+        ),
       );
     }
   }
