@@ -442,7 +442,7 @@ SOFTWARE.
 ## 👥 Authors
 
 - Jin Chang - *Initial work* - [Jinchanghyeok](https://github.com/Jinchanghyeok)
-- Yuri Machado - File Nesting, Drag & Drop Features & pt-BR Language Support
+- Yuri Machado - File Nesting, Drag & Drop Features & pt-BR Language Support - [YuriMachado](https://github.com/Yuri-Machado-Luz)
 
 ## 🙏 Acknowledgments
 
