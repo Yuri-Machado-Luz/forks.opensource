@@ -4,6 +4,7 @@ import * as path from 'path';
 import { FileTreeProvider } from './fileTreeProvider';
 import { DragDropController } from './dragDropController';
 import { CutFileDecorationProvider } from './cutDecorationProvider';
+import { ConfigManager } from './configManager';
 import { I18n } from './i18n';
 import { FileTreeItem } from './types';
 
@@ -13,15 +14,13 @@ let compareFile: vscode.Uri | undefined;
 let cutDecorationProvider: CutFileDecorationProvider;
 
 export function activate(context: vscode.ExtensionContext) {
-  console.log('🌍 VS Code Language:', vscode.env.language);
-  console.log('✨ Explorer Sort extension is being activated');
-
-  // 국제화 초기화
   I18n.init();
+  console.log(I18n.t('log.language', vscode.env.language));
+  console.log(I18n.t('log.activating'));
 
   const workspaceFolders = vscode.workspace.workspaceFolders;
   if (!workspaceFolders) {
-    console.warn('⚠️ No workspace folder found - extension will not initialize tree view');
+    console.warn(I18n.t('log.noWorkspace'));
     vscode.window.showWarningMessage(I18n.t('messages.noWorkspace'));
     // TreeView를 빈 상태로라도 등록하지 않으면 "등록된 데이터 공급자가 없다" 오류 발생
     // 워크스페이스가 없을 때는 명령만 등록하고 TreeView는 등록하지 않음
@@ -31,8 +30,8 @@ export function activate(context: vscode.ExtensionContext) {
   const workspaceRoot = workspaceFolders[0].uri.fsPath;
   const workspaceName = path.basename(workspaceRoot);
 
-  console.log('�� Workspace root:', workspaceRoot);
-  console.log('📛 Workspace name:', workspaceName);
+  console.log(I18n.t('log.workspaceRoot', workspaceRoot));
+  console.log(I18n.t('log.workspaceName', workspaceName));
 
   const treeProvider = new FileTreeProvider(workspaceRoot);
   const dragDropController = new DragDropController(treeProvider);
@@ -48,13 +47,18 @@ export function activate(context: vscode.ExtensionContext) {
     canSelectMany: false
   });
 
-  console.log('✅ TreeView created successfully');
+  console.log(I18n.t('log.treeViewCreated'));
 
-  treeView.title = `${workspaceName}_SORT`;
-  
+  const applyViewTitle = () => {
+    const cfg = ConfigManager.getConfig();
+    treeView.title = cfg.viewTitle.replace('{folderName}', workspaceName);
+  };
+  applyViewTitle();
+
   // 모든 명령 등록
   context.subscriptions.push(
     treeView,
+    ConfigManager.onConfigChange(applyViewTitle),
     
     vscode.commands.registerCommand('explorerSort.refresh', () => {
       treeProvider.refresh();
@@ -478,7 +482,7 @@ export function activate(context: vscode.ExtensionContext) {
           vscode.window.showWarningMessage(I18n.t('messages.fileNotFoundInTree'));
         }
       } catch (error) {
-        console.error('Failed to reveal file:', error);
+        console.error(I18n.t('log.fileRevealError', String(error)));
         vscode.window.showErrorMessage(I18n.t('messages.revealFailed'));
       }
     })
